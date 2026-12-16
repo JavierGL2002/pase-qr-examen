@@ -280,7 +280,18 @@ function showTicket(ticket) {
   card.append(canvas, el('small', '', ticket.checkedIn ? 'Ingreso registrado' : 'Pendiente de ingreso'))
   const controls = el('div','actions')
   controls.append(action('Imprimir', 'outline', () => window.print()))
+  const copyStatus = el('small', '', '')
+  copyStatus.setAttribute('role', 'status')
+  controls.append(action('Copiar código', 'outline', async () => {
+    try {
+      await navigator.clipboard.writeText(ticket.code)
+      copyStatus.textContent = 'Código copiado.'
+    } catch {
+      copyStatus.textContent = 'No se pudo copiar. Selecciona el código de la entrada y cópialo manualmente.'
+    }
+  }))
   if (!ticket.checkedIn) controls.append(action('Validar código', '', () => validate(ticket.code), 'scan'))
+  controls.append(copyStatus)
   popup('Entrada individual', card, controls)
 }
 function validate(initial = '') {
