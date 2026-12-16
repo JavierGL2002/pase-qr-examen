@@ -1,3 +1,4 @@
+import { admitTicket } from './ticket-admission.js'
 import { loadWorkspace, saveWorkspace } from './store.js'
 
 const get = id => document.getElementById(id)
@@ -286,17 +287,12 @@ function validate(initial = '') {
   form('Control de acceso', 'Confirmar ingreso', [
     el('p', 'context', event().name), field('Código de entrada', 'code', 'text', initial)
   ], async values => {
-    const draft = structuredClone(data)
-    const t = draft.tickets.find(item => item.code.toUpperCase() === values.code.toUpperCase())
-    if (!t || t.eventId !== current) {
-      get('error').textContent = 'El código no corresponde a este evento.'
+    const { ticket: t, error } = admitTicket(data.tickets, current, values.code)
+    if (error) {
+      get('error').textContent = error
       return
     }
-    if (t.checkedIn) {
-      get('error').textContent = 'Esta entrada ya se utilizó. Se rechazó el segundo ingreso.'
-      return
-    }
-    t.checkedIn = true
+    const draft = { ...data, tickets: data.tickets.map(item => item.id === t.id ? t : item) }
     await commit(draft)
     popup('Ingreso registrado', el('h4','',t.name), el('p', 'context', event().name + ' · ' + t.code),
       action('Validar otra entrada', '', () => validate(), 'scan'))
